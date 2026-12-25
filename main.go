@@ -84,7 +84,14 @@ func (gi *GoInfoPlugin) openGoreFile(sourcePath string) (*gore.GoFile, error) {
 	return gore.Open(sourcePath)
 }
 
-func (gi *GoInfoPlugin) Execute(context context.Context, job *plugin.Job, inputUtils *plugin.PluginInputUtils) *plugin.PluginError {
+func (gi *GoInfoPlugin) Execute(context context.Context, job *plugin.Job, inputUtils *plugin.PluginInputUtils) (pluginErr *plugin.PluginError) {
+	// GoRE parses most of the file after it's opened, so it can also panic in the calls below.
+	defer func() {
+		if r := recover(); r != nil {
+			pluginErr = plugin.NewPluginError(plugin.ErrorException, "Pygore Panic", fmt.Sprintf("Pygore paniced with a panic message: '%v'", r))
+		}
+	}()
+
 	contentFilePath, pluginErr := job.GetContentPath()
 	if pluginErr != nil {
 		return pluginErr
